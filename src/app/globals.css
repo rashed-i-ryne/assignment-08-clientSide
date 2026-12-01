@@ -1,26 +1,70 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Brand Core Tokens */
+  --color-midnight-plum: #292638;
+  --color-deep-aubergine: #211F2E;
+  --color-soft-lichen: #B7C6A1;
+  --color-burnt-terracotta: #D8795B;
+  --color-warm-parchment: #F3EBDD;
+  --color-soft-white: #FFFCF7;
+  --color-deep-charcoal: #302E38;
+  --color-muted-gray: #777481;
+  --color-warm-taupe: #E5DCCF;
+  --color-muted-lavender: #D8D0E8;
+
+  /* Light Mode Semantic Surfaces */
+  --bg-primary: #FFFCF7;
+  --bg-secondary: #F3EBDD;
+  --bg-elevated: #FFFFFF;
+  --text-primary: #302E38;
+  --text-secondary: #5B5866;
+  --text-muted: #777481;
+  --border-subtle: #E5DCCF;
+  --accent-primary: #D8795B;
+  --accent-secondary: #B7C6A1;
+  --brand-anchor: #292638;
+}
+
+.dark {
+  /* Dark Mode Semantic Surfaces (Aubergine / Plum) */
+  --bg-primary: #211F2E;
+  --bg-secondary: #292638;
+  --bg-elevated: #2F2C40;
+  --text-primary: #FFFCF7;
+  --text-secondary: #D8D0E8;
+  --text-muted: #A7A2B8;
+  --border-subtle: #3D3952;
+  --accent-primary: #D8795B;
+  --accent-secondary: #B7C6A1;
+  --brand-anchor: #292638;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-plum: var(--color-midnight-plum);
+  --color-aubergine: var(--color-deep-aubergine);
+  --color-lichen: var(--color-soft-lichen);
+  --color-terracotta: var(--color-burnt-terracotta);
+  --color-parchment: var(--color-warm-parchment);
+  --color-soft-white: var(--color-soft-white);
+  --color-charcoal: var(--color-deep-charcoal);
+  --color-muted-gray: var(--color-muted-gray);
+  --color-taupe: var(--color-warm-taupe);
+  --color-lavender: var(--color-muted-lavender);
+
+  --color-surface: var(--bg-primary);
+  --color-surface-alt: var(--bg-secondary);
+  --color-surface-card: var(--bg-elevated);
+  --color-ink: var(--text-primary);
+  --color-ink-muted: var(--text-secondary);
+  --color-line: var(--border-subtle);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
