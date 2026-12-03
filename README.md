@@ -1,36 +1,26 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# GoodRoots — Community Social Development Events Platform
 
-## Getting Started
+**Live Client URL:** ``  
+**Live Server API URL:** ``
 
-First, run the development server:
+GoodRoots is a full-stack community engagement web application where neighbors discover, organize, and volunteer for local social development initiatives—such as urban tree plantations, lake cleanups, winter clothing drives, blood donation camps, and community kitchens.
 
+## Key Features
+- **Authentication & Route Protection:** Email/Password registration (with strict password validation) and Google OAuth powered by Better Auth, paired with JWT-verified REST endpoints (`jose` + JWKS) and reload-safe private routes.
+- **Public Event Discovery:** Home page featuring the 6 most recent upcoming events, community photo gallery, and a searchable/filterable Upcoming Events directory showing future initiatives only.
+- **Organizer Event CRUD:** Authenticated users can create future-dated events, update event details via modal, and permanently delete their own events with strict backend ownership enforcement.
+- **Volunteer Participation Tracking:** One-click event sign-up with duplicate-join prevention, chronological **Joined Events** schedule, and editable user profile settings.
+- **Earth & Ember Design System:** Responsive mobile-first layout with hydration-safe Light and Dark theme switching.
+
+## Tech Stack
+- **Frontend (`assignment-08`):** Next.js 16 (App Router), React 19, JavaScript (ES6+), Tailwind CSS v4, Better Auth Client (`jwtClient`), Lucide Icons, Sonner
+- **Backend (`assignment-08-server`):** Node.js, Express 5, MongoDB Native Driver, Better Auth (`jwt` plugin), `jose`, Zod
+
+## Local Setup
+
+### 1. Backend (`assignment-08-server`)
 ```bash
+npm install
+cp .env.example .env
+# Fill in MONGODB_URI, BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
