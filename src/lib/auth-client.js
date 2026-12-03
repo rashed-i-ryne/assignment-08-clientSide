@@ -1,10 +1,17 @@
 import { createAuthClient } from "better-auth/react";
+import { jwtClient } from "better-auth/client/plugins";
 
-const backendUrl =
-  process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000";
+const rawBackendUrl =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+export const BACKEND_BASE_URL = rawBackendUrl
+  .trim()
+  .replace(/\/api\/v1\/?$/, "")
+  .replace(/\/+$/, "");
 
 export const authClient = createAuthClient({
-  baseURL: backendUrl,
+  baseURL: BACKEND_BASE_URL,
+  plugins: [jwtClient()],
   fetchOptions: {
     credentials: "include",
   },
