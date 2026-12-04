@@ -13,12 +13,16 @@ import {
   UserCheck,
 } from "lucide-react";
 import { toast } from "sonner";
-import * as authClientModule from "@/lib/auth-client";
+import {
+  authClient,
+  getStoredToken,
+  getUserFromStoredJwt,
+} from "@/lib/auth-client";
 import { fetchEventById } from "@/services/eventService";
 import {
   fetchJoinStatus,
   joinEventById,
-  leaveEventById,
+  leaveEvent,
 } from "@/services/joinService";
 import { formatEventDateTime, isFutureEventDate } from "@/utils/date";
 import { SafeImage } from "@/components/ui/SafeImage";
@@ -30,15 +34,13 @@ const subscribeToStorage = (callback) => {
   return () => window.removeEventListener("storage", callback);
 };
 
-const getStoredTokenSnapshot = () =>
-  authClientModule.getStoredToken?.() || null;
-
+const getStoredTokenSnapshot = () => getStoredToken();
 const getServerTokenSnapshot = () => null;
 
 const EventDetailsPage = () => {
   const { id } = useParams();
   const router = useRouter();
-  const { data: session } = authClientModule.authClient.useSession();
+  const { data: session } = authClient.useSession();
 
   const storedToken = useSyncExternalStore(
     subscribeToStorage,
@@ -48,7 +50,7 @@ const EventDetailsPage = () => {
 
   const jwtUser = useMemo(() => {
     if (!storedToken) return null;
-    return authClientModule.getUserFromStoredJwt?.() || null;
+    return getUserFromStoredJwt();
   }, [storedToken]);
 
   const activeUser = session?.user || jwtUser;
@@ -115,14 +117,15 @@ const EventDetailsPage = () => {
   const handleToggleJoin = async () => {
     if (!activeUser) {
       toast.info("Please log in to join this community event.");
-      const redirectPath = encodeURIComponent(`/events/${id}`); router.push(`/login?callbackUrl=${redirectPath}`);
+      const redirectPath = encodeURIComponent(`/events/${id}`);
+      router.push(`/login?callbackUrl=${redirectPath}`);
       return;
     }
 
     setIsSubmittingJoin(true);
     try {
       if (hasJoined) {
-        await leaveEventById(id);
+        await leaveEvent(id);
         setJoinedEventId(null);
         toast.success("You have left this event.");
       } else {
@@ -156,7 +159,7 @@ const EventDetailsPage = () => {
       <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
         <ErrorState
           title="Event Not Available"
-          message={error || "This event does not exist or has been removed."}
+          message={error || "This event does not exist or may have been removed."}
           onRetry={handleRetry}
         />
       </main>
