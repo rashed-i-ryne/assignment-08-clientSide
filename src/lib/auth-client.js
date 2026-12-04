@@ -1,6 +1,10 @@
 import { createAuthClient } from "better-auth/react";
 import { jwtClient } from "better-auth/client/plugins";
 
+export const BACKEND_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
+).replace(/\/+$/, "");
+
 const TOKEN_KEY = "goodroots_jwt";
 
 export const getStoredToken = () => {
@@ -40,7 +44,7 @@ export const getUserFromStoredJwt = () => {
 };
 
 export const authClient = createAuthClient({
-  baseURL: process.env.NEXT_PUBLIC_API_URL,
+  baseURL: BACKEND_BASE_URL,
   plugins: [jwtClient()],
   fetchOptions: {
     credentials: "include",
