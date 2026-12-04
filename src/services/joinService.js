@@ -20,3 +20,9 @@ export const fetchMyJoinedEvents = async () => {
   });
   return response.data || [];
 };
+
+export const leaveEvent = async (eventId) => {
+  return apiClient(`/api/v1/joins/${eventId}`, {
+    method: "DELETE",
+  });
+};

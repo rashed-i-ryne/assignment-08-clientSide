@@ -6,7 +6,6 @@ export const Footer = () => {
     <footer className="border-t border-line bg-plum text-soft-white">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
-          {/* Brand Column */}
           <div>
             <Link href="/" className="flex items-center gap-2.5">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-lichen text-plum">
@@ -25,7 +24,6 @@ export const Footer = () => {
             </p>
           </div>
 
-          {/* Quick Links */}
           <div>
             <h3 className="text-sm font-bold uppercase tracking-wider text-lichen">
               Platform
@@ -54,7 +52,6 @@ export const Footer = () => {
             </ul>
           </div>
 
-          {/* Focus Areas */}
           <div>
             <h3 className="text-sm font-bold uppercase tracking-wider text-lichen">
               Initiatives
@@ -67,7 +64,6 @@ export const Footer = () => {
             </ul>
           </div>
 
-          {/* Contact & Social (with updated X logo) */}
           <div>
             <h3 className="text-sm font-bold uppercase tracking-wider text-lichen">
               Connect
@@ -88,7 +84,7 @@ export const Footer = () => {
             </ul>
 
             <div className="mt-5 flex items-center gap-3">
-              {/* Updated X Logo */}
+            
               <a
                 href="https://x.com"
                 target="_blank"
@@ -101,7 +97,7 @@ export const Footer = () => {
                 </svg>
               </a>
 
-              {/* Facebook */}
+              
               <a
                 href="https://facebook.com"
                 target="_blank"
@@ -114,7 +110,6 @@ export const Footer = () => {
                 </svg>
               </a>
 
-              {/* Instagram */}
               <a
                 href="https://instagram.com"
                 target="_blank"

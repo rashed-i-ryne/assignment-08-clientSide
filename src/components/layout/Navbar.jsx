@@ -109,7 +109,7 @@ export const Navbar = () => {
         </div>
       </nav>
 
-      {/* Mobile Navigation Drawer */}
+      
       {mobileMenuOpen && (
         <div className="border-t border-line bg-surface-card px-4 py-4 md:hidden">
           <div className="flex flex-col space-y-3">

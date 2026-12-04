@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -13,24 +13,52 @@ import {
   UserCheck,
 } from "lucide-react";
 import { toast } from "sonner";
-import { authClient } from "@/lib/auth-client";
+import * as authClientModule from "@/lib/auth-client";
 import { fetchEventById } from "@/services/eventService";
-import { fetchJoinStatus, joinEventById } from "@/services/joinService";
+import {
+  fetchJoinStatus,
+  joinEventById,
+  leaveEventById,
+} from "@/services/joinService";
 import { formatEventDateTime, isFutureEventDate } from "@/utils/date";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { ErrorState } from "@/components/ui/ErrorState";
 
-export default function EventDetailsPage() {
+const subscribeToStorage = (callback) => {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", callback);
+  return () => window.removeEventListener("storage", callback);
+};
+
+const getStoredTokenSnapshot = () =>
+  authClientModule.getStoredToken?.() || null;
+
+const getServerTokenSnapshot = () => null;
+
+const EventDetailsPage = () => {
   const { id } = useParams();
   const router = useRouter();
-  const { data: session } = authClient.useSession();
+  const { data: session } = authClientModule.authClient.useSession();
+
+  const storedToken = useSyncExternalStore(
+    subscribeToStorage,
+    getStoredTokenSnapshot,
+    getServerTokenSnapshot
+  );
+
+  const jwtUser = useMemo(() => {
+    if (!storedToken) return null;
+    return authClientModule.getUserFromStoredJwt?.() || null;
+  }, [storedToken]);
+
+  const activeUser = session?.user || jwtUser;
 
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
   const [joinedEventId, setJoinedEventId] = useState(null);
-  const [isJoining, setIsJoining] = useState(false);
+  const [isSubmittingJoin, setIsSubmittingJoin] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -60,23 +88,21 @@ export default function EventDetailsPage() {
   }, [id, retryCount]);
 
   useEffect(() => {
-    if (!session?.user || !id) return;
+    if (!activeUser || !id) return;
     let ignore = false;
 
     fetchJoinStatus(id)
       .then((joined) => {
-        if (!ignore && joined) {
-          setJoinedEventId(id);
+        if (!ignore) {
+          setJoinedEventId(joined ? id : null);
         }
       })
-      .catch(() => {
-        // Ignore status lookup errors for unauthenticated or expired sessions
-      });
+      .catch(() => {});
 
     return () => {
       ignore = true;
     };
-  }, [session, id]);
+  }, [activeUser, id]);
 
   const handleRetry = () => {
     setLoading(true);
@@ -84,24 +110,33 @@ export default function EventDetailsPage() {
     setRetryCount((prev) => prev + 1);
   };
 
-  const hasJoined = Boolean(session?.user) && joinedEventId === id;
+  const hasJoined = Boolean(activeUser) && joinedEventId === id;
 
-  const handleJoinEvent = async () => {
-    if (!session?.user) {
+  const handleToggleJoin = async () => {
+    if (!activeUser) {
       toast.info("Please log in to join this community event.");
-      router.push(`/login?callbackUrl=${encodeURIComponent(`/events/${id}`)}`);
+      const redirectPath = encodeURIComponent(`/events/${id}`); router.push(`/login?callbackUrl=${redirectPath}`);
       return;
     }
 
-    setIsJoining(true);
+    setIsSubmittingJoin(true);
     try {
-      await joinEventById(id);
-      setJoinedEventId(id);
-      toast.success("You have joined this event! Added to your Joined Events.");
+      if (hasJoined) {
+        await leaveEventById(id);
+        setJoinedEventId(null);
+        toast.success("You have left this event.");
+      } else {
+        await joinEventById(id);
+        setJoinedEventId(id);
+        toast.success("You have joined this event!");
+      }
     } catch (err) {
-      toast.error(err?.message || "Unable to join event.");
+      const fallbackMsg = hasJoined
+        ? "Unable to leave event."
+        : "Unable to join event.";
+      toast.error(err?.message || fallbackMsg);
     } finally {
-      setIsJoining(false);
+      setIsSubmittingJoin(false);
     }
   };
 
@@ -121,7 +156,7 @@ export default function EventDetailsPage() {
       <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
         <ErrorState
           title="Event Not Available"
-          message={error || "This event does not exist or may have been removed."}
+          message={error || "This event does not exist or has been removed."}
           onRetry={handleRetry}
         />
       </main>
@@ -129,6 +164,16 @@ export default function EventDetailsPage() {
   }
 
   const upcoming = isFutureEventDate(event.eventDate);
+
+  const statusBadgeClass = upcoming
+    ? "bg-lichen/35 text-ink"
+    : "bg-surface-alt text-ink-muted";
+
+  const joinBtnText = !upcoming
+    ? "Event Completed"
+    : isSubmittingJoin
+      ? "Joining Event..."
+      : "Join Event";
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
@@ -159,11 +204,7 @@ export default function EventDetailsPage() {
               {event.eventType}
             </span>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold ${
-                upcoming
-                  ? "bg-lichen/35 text-ink"
-                  : "bg-surface-alt text-ink-muted"
-              }`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold ${statusBadgeClass}`}
             >
               <Clock className="h-3.5 w-3.5" />
               {upcoming ? "Upcoming Event" : "Past Event"}
@@ -223,27 +264,31 @@ export default function EventDetailsPage() {
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
             <p className="text-sm text-ink-muted">
               {hasJoined
-                ? "You are registered as a volunteer for this event."
+                ? "You are registered as a volunteer. Click Already Joined to cancel."
                 : "Want to participate? Join to add this event to your schedule."}
             </p>
 
             {hasJoined ? (
-              <span className="inline-flex items-center gap-2 rounded-xl bg-lichen px-6 py-3 text-sm font-bold text-charcoal">
+              <button
+                type="button"
+                onClick={handleToggleJoin}
+                disabled={isSubmittingJoin}
+                title="Click to leave this event"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-lichen px-6 py-3 text-sm font-bold text-charcoal transition-opacity hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-terracotta disabled:cursor-not-allowed disabled:opacity-60"
+              >
                 <CheckCircle2 className="h-4 w-4" />
-                <span>Already Joined</span>
-              </span>
+                <span>
+                  {isSubmittingJoin ? "Leaving Event..." : "Already Joined"}
+                </span>
+              </button>
             ) : (
               <button
                 type="button"
-                onClick={handleJoinEvent}
-                disabled={isJoining || !upcoming}
-                className="inline-flex items-center justify-center rounded-xl bg-terracotta px-7 py-3 text-sm font-semibold text-soft-white transition-opacity hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-terracotta disabled:cursor-not-allowed disabled:opacity-60"
+                onClick={handleToggleJoin}
+                disabled={isSubmittingJoin || !upcoming}
+                className="inline-flex cursor-pointer items-center justify-center rounded-xl bg-terracotta px-7 py-3 text-sm font-semibold text-soft-white transition-opacity hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-terracotta disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {!upcoming
-                  ? "Event Completed"
-                  : isJoining
-                    ? "Joining Event..."
-                    : "Join Event"}
+                {joinBtnText}
               </button>
             )}
           </div>
@@ -251,4 +296,6 @@ export default function EventDetailsPage() {
       </article>
     </main>
   );
-}
+};
+
+export default EventDetailsPage;

@@ -1,15 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { fetchRecentUpcomingEvents } from "@/services/eventService";
+import * as eventService from "@/services/eventService";
 import { EventGrid } from "@/components/events/EventGrid";
 import { EventCardSkeleton } from "@/components/ui/EventCardSkeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 
 export const RecentEventsSection = () => {
+  const searchParams = useSearchParams();
+  const selectedType = searchParams.get("type") || "All";
+
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -18,10 +22,14 @@ export const RecentEventsSection = () => {
   useEffect(() => {
     let ignore = false;
 
-    fetchRecentUpcomingEvents()
+    const loadEvents =
+      eventService.fetchUpcomingEvents ||
+      eventService.fetchRecentUpcomingEvents;
+
+    loadEvents({})
       .then((data) => {
         if (!ignore) {
-          setEvents(data);
+          setEvents(Array.isArray(data) ? data : []);
           setError("");
         }
       })
@@ -41,6 +49,21 @@ export const RecentEventsSection = () => {
     };
   }, [retryCount]);
 
+  const filteredEvents = useMemo(() => {
+    const matching =
+      selectedType === "All"
+        ? events
+        : events.filter((event) => {
+            const category = event.eventType || event.type || "";
+            return (
+              category.toLowerCase().trim() ===
+              selectedType.toLowerCase().trim()
+            );
+          });
+
+    return matching.slice(0, 6);
+  }, [events, selectedType]);
+
   const handleRetry = () => {
     setLoading(true);
     setError("");
@@ -48,7 +71,10 @@ export const RecentEventsSection = () => {
   };
 
   return (
-    <section className="border-y border-line bg-surface-alt/60 py-16">
+    <section
+      id="recent-events"
+      className="scroll-mt-32 border-y border-line bg-surface-alt/60 py-16"
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -56,10 +82,14 @@ export const RecentEventsSection = () => {
               Upcoming Initiatives
             </span>
             <h2 className="mt-2 text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-              Recent Upcoming Events
+              {selectedType === "All"
+                ? "Recent Upcoming Events"
+                : `${selectedType} Events`}
             </h2>
             <p className="mt-2 text-base text-ink-muted">
-              The next six community-service events open for volunteers.
+              {selectedType === "All"
+                ? "The next six community-service events open for volunteers."
+                : `Showing upcoming ${selectedType.toLowerCase()} initiatives open for volunteers.`}
             </p>
           </div>
 
@@ -81,15 +111,25 @@ export const RecentEventsSection = () => {
               message={error}
               onRetry={handleRetry}
             />
-          ) : events.length === 0 ? (
+          ) : filteredEvents.length === 0 ? (
             <EmptyState
-              title="No upcoming events scheduled yet"
-              description="Be the first community organizer to publish an upcoming cleanup, plantation, or donation drive."
-              actionLabel="Create First Event"
-              actionHref="/create-event"
+              title={
+                selectedType === "All"
+                  ? "No upcoming events scheduled yet"
+                  : `No upcoming ${selectedType} events right now`
+              }
+              description={
+                selectedType === "All"
+                  ? "Be the first community organizer to publish an upcoming cleanup, plantation, or donation drive."
+                  : `There are currently no scheduled events under ${selectedType}. Reset to All or publish a new event.`
+              }
+              actionLabel={
+                selectedType === "All" ? "Create First Event" : "Show All Events"
+              }
+              actionHref={selectedType === "All" ? "/create-event" : "/"}
             />
           ) : (
-            <EventGrid events={events} />
+            <EventGrid events={filteredEvents} />
           )}
         </div>
       </div>
