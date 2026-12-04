@@ -15,9 +15,15 @@ export const SocialAuthButton = ({ callbackUrl = "/" }) => {
           ? window.location.origin
           : "http://localhost:3000";
 
+      const safePath =
+        typeof callbackUrl === "string" && callbackUrl.startsWith("/")
+          ? callbackUrl
+          : "/";
+
       const { error } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: `${appOrigin}${callbackUrl}`,
+        callbackURL: `${appOrigin}${safePath}`,
+        errorCallbackURL: `${appOrigin}/login`,
       });
 
       if (error) {
@@ -35,7 +41,7 @@ export const SocialAuthButton = ({ callbackUrl = "/" }) => {
       type="button"
       onClick={handleGoogleSignIn}
       disabled={isLoading}
-      className="flex w-full items-center justify-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink transition-colors hover:border-terracotta hover:bg-surface-alt focus:outline-none focus:ring-2 focus:ring-terracotta disabled:cursor-not-allowed disabled:opacity-60"
+      className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink transition-colors hover:border-terracotta hover:bg-surface-alt focus:outline-none focus:ring-2 focus:ring-terracotta disabled:cursor-not-allowed disabled:opacity-60"
     >
       <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
         <path
