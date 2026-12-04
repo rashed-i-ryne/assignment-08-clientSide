@@ -5,7 +5,11 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Lock, Mail, Sprout } from "lucide-react";
 import { toast } from "sonner";
-import { authClient } from "@/lib/auth-client";
+import {
+  authClient,
+  getStoredToken,
+  setStoredToken,
+} from "@/lib/auth-client";
 import { validateEmail } from "@/utils/validation";
 import { SocialAuthButton } from "./SocialAuthButton";
 
@@ -49,6 +53,13 @@ export const LoginForm = () => {
         toast.error(error.message || "Invalid email or password.");
         setIsSubmitting(false);
         return;
+      }
+
+      if (!getStoredToken()) {
+        const { data: tokenData } = await authClient.token().catch(() => ({}));
+        if (tokenData?.token) {
+          setStoredToken(tokenData.token);
+        }
       }
 
       toast.success("Welcome back to GoodRoots!");

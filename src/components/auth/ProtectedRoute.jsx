@@ -1,32 +1,46 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { authClient } from "@/lib/auth-client";
+import {
+  authClient,
+  getStoredToken,
+  getUserFromStoredJwt,
+  subscribeToAuthToken,
+} from "@/lib/auth-client";
+
+const getServerSnapshot = () => null;
 
 export const ProtectedRoute = ({ children }) => {
   const router = useRouter();
   const pathname = usePathname();
   const { data: session, isPending } = authClient.useSession();
 
-  useEffect(() => {
-    if (!isPending && !session?.user) {
-      const target = encodeURIComponent(pathname || "/");
-      router.replace(`/login?callbackUrl=${target}`);
-    }
-  }, [isPending, session, pathname, router]);
+  const storedToken = useSyncExternalStore(
+    subscribeToAuthToken,
+    getStoredToken,
+    getServerSnapshot
+  );
 
-  if (isPending) {
+  const jwtUser = useMemo(() => {
+    if (!storedToken) return null;
+    return getUserFromStoredJwt();
+  }, [storedToken]);
+
+  const activeUser = session?.user || jwtUser;
+
+  useEffect(() => {
+    if (!isPending && !activeUser) {
+      router.replace(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
+    }
+  }, [isPending, activeUser, pathname, router]);
+
+  if (!activeUser) {
     return (
-      <div className="mx-auto max-w-5xl space-y-6 px-4 py-12 sm:px-6 lg:px-8">
-        <div className="h-10 w-64 animate-pulse rounded-xl bg-surface-alt" />
-        <div className="h-64 w-full animate-pulse rounded-3xl bg-surface-alt" />
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-terracotta border-t-transparent" />
       </div>
     );
-  }
-
-  if (!session?.user) {
-    return null;
   }
 
   return <>{children}</>;

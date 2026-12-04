@@ -1,13 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, Menu, Sprout, X } from "lucide-react";
 import { toast } from "sonner";
-import { authClient } from "@/lib/auth-client";
+import {
+  authClient,
+  clearStoredToken,
+  getStoredToken,
+  getUserFromStoredJwt,
+  subscribeToAuthToken,
+} from "@/lib/auth-client";
 import { ThemeToggle } from "./ThemeToggle";
 import { ProfileDropdown } from "./ProfileDropdown";
+
+const getServerSnapshot = () => null;
 
 export const Navbar = () => {
   const pathname = usePathname();
@@ -15,8 +23,22 @@ export const Navbar = () => {
   const { data: session, isPending } = authClient.useSession();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const storedToken = useSyncExternalStore(
+    subscribeToAuthToken,
+    getStoredToken,
+    getServerSnapshot
+  );
+
+  const jwtUser = useMemo(() => {
+    if (!storedToken) return null;
+    return getUserFromStoredJwt();
+  }, [storedToken]);
+
+  const activeUser = session?.user || jwtUser;
+
   const handleLogout = async () => {
-    await authClient.signOut();
+    clearStoredToken();
+    await authClient.signOut().catch(() => {});
     setMobileMenuOpen(false);
     toast.success("Logged out successfully.");
     router.push("/");
@@ -65,15 +87,15 @@ export const Navbar = () => {
 
           <ThemeToggle />
 
-          {isPending ? (
+          {isPending && !activeUser ? (
             <div className="h-10 w-24 animate-pulse rounded-xl bg-surface-alt" />
-          ) : session?.user ? (
+          ) : activeUser ? (
             <div className="flex items-center gap-3">
-              <ProfileDropdown user={session.user} />
+              <ProfileDropdown user={activeUser} />
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-plum px-4 py-2.5 text-sm font-semibold text-soft-white transition-opacity hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-terracotta"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-plum px-4 py-2.5 text-sm font-semibold text-soft-white transition-opacity hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-terracotta"
               >
                 <LogOut className="h-4 w-4" />
                 <span>Logout</span>
@@ -92,7 +114,7 @@ export const Navbar = () => {
         {/* Mobile Controls */}
         <div className="flex items-center gap-2.5 md:hidden">
           <ThemeToggle />
-          {!isPending && session?.user && <ProfileDropdown user={session.user} />}
+          {activeUser && <ProfileDropdown user={activeUser} />}
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -109,7 +131,7 @@ export const Navbar = () => {
         </div>
       </nav>
 
-      
+      {/* Mobile Menu Drawer */}
       {mobileMenuOpen && (
         <div className="border-t border-line bg-surface-card px-4 py-4 md:hidden">
           <div className="flex flex-col space-y-3">
@@ -128,7 +150,7 @@ export const Navbar = () => {
               Upcoming Events
             </Link>
 
-            {session?.user ? (
+            {activeUser ? (
               <>
                 <div className="my-1 h-px bg-line" />
                 <Link
@@ -162,7 +184,7 @@ export const Navbar = () => {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-plum px-4 py-2.5 text-sm font-semibold text-soft-white"
+                  className="mt-2 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-plum px-4 py-2.5 text-sm font-semibold text-soft-white"
                 >
                   <LogOut className="h-4 w-4" />
                   <span>Logout</span>

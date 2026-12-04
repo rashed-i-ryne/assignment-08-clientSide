@@ -15,7 +15,11 @@ import {
   User,
 } from "lucide-react";
 import { toast } from "sonner";
-import { authClient } from "@/lib/auth-client";
+import {
+  authClient,
+  getStoredToken,
+  setStoredToken,
+} from "@/lib/auth-client";
 import {
   getPasswordChecks,
   validateEmail,
@@ -79,6 +83,13 @@ export const RegisterForm = () => {
         toast.error(error.message || "Registration failed.");
         setIsSubmitting(false);
         return;
+      }
+
+      if (!getStoredToken()) {
+        const { data: tokenData } = await authClient.token().catch(() => ({}));
+        if (tokenData?.token) {
+          setStoredToken(tokenData.token);
+        }
       }
 
       toast.success("Account created! Welcome to GoodRoots.");

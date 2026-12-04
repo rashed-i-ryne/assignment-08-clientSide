@@ -6,30 +6,61 @@ export const BACKEND_BASE_URL = (
 ).replace(/\/+$/, "");
 
 const TOKEN_KEY = "goodroots_jwt";
+const AUTH_EVENT = "goodroots-auth-change";
+
+const notifyAuthChange = () => {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(AUTH_EVENT));
+  }
+};
 
 export const getStoredToken = () => {
   if (typeof window === "undefined") return null;
   return localStorage.getItem(TOKEN_KEY);
 };
 
+export const setStoredToken = (token) => {
+  if (typeof window === "undefined" || !token) return;
+  localStorage.setItem(TOKEN_KEY, token);
+  notifyAuthChange();
+};
+
 export const clearStoredToken = () => {
   if (typeof window === "undefined") return;
   localStorage.removeItem(TOKEN_KEY);
+  notifyAuthChange();
+};
+
+export const subscribeToAuthToken = (callback) => {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", callback);
+  window.addEventListener(AUTH_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(AUTH_EVENT, callback);
+  };
+};
+
+export const isJwtExpired = (token) => {
+  if (!token) return true;
+  try {
+    const base64Url = token.split(".")[1];
+    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(base64));
+    return Boolean(payload.exp && payload.exp * 1000 < Date.now());
+  } catch {
+    return true;
+  }
 };
 
 export const getUserFromStoredJwt = () => {
   const token = getStoredToken();
-  if (!token) return null;
+  if (!token || isJwtExpired(token)) return null;
 
   try {
     const base64Url = token.split(".")[1];
     const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
     const payload = JSON.parse(atob(base64));
-
-    if (payload.exp && payload.exp * 1000 < Date.now()) {
-      clearStoredToken();
-      return null;
-    }
 
     return {
       id: payload.sub || payload.id,
@@ -38,7 +69,6 @@ export const getUserFromStoredJwt = () => {
       image: payload.image || null,
     };
   } catch {
-    clearStoredToken();
     return null;
   }
 };
@@ -49,9 +79,9 @@ export const authClient = createAuthClient({
   fetchOptions: {
     credentials: "include",
     onSuccess: (ctx) => {
-      const jwt = ctx.response.headers.get("set-auth-jwt");
-      if (jwt && typeof window !== "undefined") {
-        localStorage.setItem(TOKEN_KEY, jwt);
+      const jwt = ctx.response?.headers?.get("set-auth-jwt");
+      if (jwt) {
+        setStoredToken(jwt);
       }
     },
   },
