@@ -6,6 +6,26 @@ import Image from "next/image";
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1200&q=80";
 
+const normalizeImageUrl = (rawSrc) => {
+  if (typeof rawSrc !== "string") return "";
+  const trimmed = rawSrc.trim();
+  if (!trimmed) return "";
+
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      parsed.hostname.includes("google.") &&
+      parsed.searchParams.get("imgurl")
+    ) {
+      return parsed.searchParams.get("imgurl");
+    }
+  } catch {
+    return trimmed;
+  }
+
+  return trimmed;
+};
+
 export const SafeImage = ({
   src,
   alt,
@@ -17,8 +37,8 @@ export const SafeImage = ({
   className = "",
   priority = false,
 }) => {
-  const normalizedSrc =
-    typeof src === "string" && src.trim().length > 0 ? src.trim() : fallbackSrc;
+  const cleanedSrc = normalizeImageUrl(src);
+  const normalizedSrc = cleanedSrc.length > 0 ? cleanedSrc : fallbackSrc;
   const [failedSrc, setFailedSrc] = useState(null);
 
   const activeSrc = failedSrc === normalizedSrc ? fallbackSrc : normalizedSrc;
@@ -35,6 +55,7 @@ export const SafeImage = ({
         src={activeSrc}
         alt={alt || "GoodRoots community image"}
         fill
+        unoptimized
         sizes={sizes}
         priority={priority}
         onError={handleError}
@@ -49,6 +70,7 @@ export const SafeImage = ({
       alt={alt || "GoodRoots community image"}
       width={width || 400}
       height={height || 300}
+      unoptimized
       sizes={sizes}
       priority={priority}
       onError={handleError}
