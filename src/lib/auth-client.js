@@ -5,6 +5,13 @@ export const BACKEND_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
 ).replace(/\/+$/, "");
 
+const getAuthBaseUrl = () => {
+  if (typeof window !== "undefined") {
+    return window.location.origin;
+  }
+  return process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+};
+
 const TOKEN_KEY = "goodroots_jwt";
 const AUTH_EVENT = "goodroots-auth-change";
 
@@ -74,7 +81,7 @@ export const getUserFromStoredJwt = () => {
 };
 
 export const authClient = createAuthClient({
-  baseURL: BACKEND_BASE_URL,
+  baseURL: getAuthBaseUrl(),
   plugins: [jwtClient()],
   fetchOptions: {
     credentials: "include",
