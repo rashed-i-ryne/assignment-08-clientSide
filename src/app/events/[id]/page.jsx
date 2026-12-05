@@ -38,7 +38,8 @@ const getStoredTokenSnapshot = () => getStoredToken();
 const getServerTokenSnapshot = () => null;
 
 const EventDetailsPage = () => {
-  const { id } = useParams();
+  const params = useParams();
+  const id = Array.isArray(params?.id) ? params.id[0] : params?.id;
   const router = useRouter();
   const { data: session } = authClient.useSession();
 
@@ -115,6 +116,8 @@ const EventDetailsPage = () => {
   const hasJoined = Boolean(activeUser) && joinedEventId === id;
 
   const handleToggleJoin = async () => {
+    if (isSubmittingJoin) return;
+
     if (!activeUser) {
       toast.info("Please log in to join this community event.");
       const redirectPath = encodeURIComponent(`/events/${id}`);

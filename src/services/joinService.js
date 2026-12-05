@@ -22,7 +22,8 @@ export const fetchMyJoinedEvents = async () => {
 };
 
 export const leaveEvent = async (eventId) => {
-  return apiClient(`/api/v1/joins/${eventId}`, {
+  return apiRequest(`/joins/${eventId}`, {
     method: "DELETE",
+    auth: true,
   });
 };
