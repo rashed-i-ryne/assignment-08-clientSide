@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { toast } from "sonner";
 import { updateEventById } from "@/services/eventService";
@@ -19,17 +19,51 @@ export const EditEventModal = ({ event, onClose, onUpdated }) => {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onClose, isSubmitting]);
 
-  if (!event) return null;
+  const normalizedEvent = useMemo(() => {
+    if (!event) return null;
+    return {
+      ...event,
+      eventType:
+        event.eventType === "Blood Drive" ? "Blood Donation" : event.eventType,
+    };
+  }, [event]);
+
+  if (!normalizedEvent) return null;
 
   const handleUpdate = async (formData) => {
+    const eventId = normalizedEvent._id || normalizedEvent.id;
+    if (!eventId) {
+      toast.error("Event ID is missing.");
+      return;
+    }
+
+    const sanitizedPayload = {
+      ...formData,
+      eventType:
+        formData.eventType === "Blood Drive"
+          ? "Blood Donation"
+          : formData.eventType,
+    };
+
     setIsSubmitting(true);
     try {
-      const updated = await updateEventById(event._id, formData);
+      const updated = await updateEventById(eventId, sanitizedPayload);
+      const mergedEvent = {
+        ...normalizedEvent,
+        ...sanitizedPayload,
+        ...(updated && typeof updated === "object" ? updated : {}),
+        _id: eventId,
+      };
+
       toast.success("Event updated successfully!");
-      onUpdated(updated);
+      onUpdated?.(mergedEvent);
       onClose();
     } catch (err) {
-      toast.error(err?.message || "Failed to update event.");
+      toast.error(
+        err?.response?.data?.message ||
+          err?.message ||
+          "Failed to update event."
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -74,7 +108,7 @@ export const EditEventModal = ({ event, onClose, onUpdated }) => {
 
         <EventForm
           mode="edit"
-          initialData={event}
+          initialData={normalizedEvent}
           onSubmit={handleUpdate}
           onCancel={onClose}
           isSubmitting={isSubmitting}

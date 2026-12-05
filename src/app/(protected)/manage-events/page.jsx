@@ -59,13 +59,22 @@ export default function ManageEventsPage() {
   };
 
   const handleEventUpdated = (updatedEvent) => {
+    const targetId = updatedEvent?._id || updatedEvent?.id;
+    if (!targetId) return;
+
     setEvents((prev) =>
-      prev.map((item) => (item._id === updatedEvent._id ? updatedEvent : item))
+      prev.map((item) =>
+        (item._id || item.id) === targetId
+          ? { ...item, ...updatedEvent }
+          : item
+      )
     );
   };
 
   const handleEventDeleted = (deletedId) => {
-    setEvents((prev) => prev.filter((item) => item._id !== deletedId));
+    setEvents((prev) =>
+      prev.filter((item) => (item._id || item.id) !== deletedId)
+    );
   };
 
   return (
@@ -138,7 +147,9 @@ export default function ManageEventsPage() {
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-full bg-plum px-3 py-0.5 text-xs font-semibold text-soft-white">
-                          {event.eventType}
+                          {event.eventType === "Blood Drive"
+                            ? "Blood Donation"
+                            : event.eventType}
                         </span>
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${

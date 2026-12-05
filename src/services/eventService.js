@@ -32,12 +32,25 @@ export const createNewEvent = async (eventData) => {
 };
 
 export const updateEventById = async (eventId, eventData) => {
-  const response = await apiRequest(`/events/${eventId}`, {
-    method: "PUT",
-    body: eventData,
-    auth: true,
-  });
-  return response.data;
+  try {
+    const response = await apiRequest(`/events/${eventId}`, {
+      method: "PUT",
+      body: eventData,
+      auth: true,
+    });
+    return response?.data || response?.event || response;
+  } catch (err) {
+    const status = err?.status || err?.response?.status;
+    if (status === 404 || status === 405) {
+      const patchResponse = await apiRequest(`/events/${eventId}`, {
+        method: "PATCH",
+        body: eventData,
+        auth: true,
+      });
+      return patchResponse?.data || patchResponse?.event || patchResponse;
+    }
+    throw err;
+  }
 };
 
 export const deleteEventById = async (eventId) => {
